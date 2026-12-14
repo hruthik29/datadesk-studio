@@ -1,0 +1,267 @@
+# =========================================================================
+# NETWORKS BLOCK
+# This sets up an internal virtual network switch for our containers.
+# =========================================================================
+networks:
+  ai-data-network:
+    driver: bridge
+    name: ai-data-network
+
+# =========================================================================
+# VOLUMES BLOCK
+# This ensures data persists on your hard drive when containers restart.
+# =========================================================================
+volumes:
+  postgres_data:
+  mongo_data:
+  ollama_data:
+  hdfs-namenode_data:
+  hdfs-datanode_data:
+  hdfs_secondarynamenode:  
+  hf_cache:
+  shared_data:
+services:
+  # -----------------------------------------------------------------------
+  # Frontend Container (Node.js App)
+  # -----------------------------------------------------------------------
+  frontend:
+    build: ./frontend
+    container_name: datadesk-frontend-app
+    restart: unless-stopped
+    ports:
+      - "5500:5500"
+    environment:
+      - PORT=5500
+      - BACKEND_URL=http://backend:5501
+    networks:
+      - ai-data-network
+    depends_on:
+      - backend
+
+  # -----------------------------------------------------------------------
+  # Backend Container (Python App)
+  # -----------------------------------------------------------------------
+  backend:            # <-- THIS IS THE NETWORK HOSTNAME (http://backend:5000)
+    build: ./backend
+    container_name: datadesk-backend-app   # <-- THIS IS JUST FOR DOCKER CLI / DISPLAY
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all          # Allocate all available GPUs (or set count: 1)
+              capabilities: [gpu]
+    restart: unless-stopped
+    ports:
+      - "5501:5501"
+    environment:
+      - PORT=5501
+      # Connect directly to other containers using their service names:
+      - POSTGRES_HOST=postgresdb
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=aiuser
+      - POSTGRES_PASSWORD=aipassword
+      - POSTGRES_DB=datadesk
+      - MONGO_HOST=mongodb
+      - MONGO_PORT=27017
+      - MONGO_USER=aiuser
+      - MONGO_PASSWORD=aipassword
+      - OLLAMA_HOST=http://ollama:11434
+      - ANONYMIZED_TELEMETRY=False  #Shuts off usage telemetry phone-home calls.
+      - CHROMA_SERVER_NOFILE=65535  #Pre-defines file limit ($65,535$) so Chroma doesn't crash from file handle restrictions.
+      - DATADESK_EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+      - DATADESK_RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
+      - TRANSFORMERS_OFFLINE=1
+    networks:
+      - ai-data-network
+    volumes:
+      # Maps local host folder ./data -> container folder /app/data
+      - ./data:/datadesk-app/data
+      - ./backend:/datadesk-app
+      - hf_cache:/root/.cache/huggingface
+      - shared_data:/datadesk-app/data
+    depends_on:
+      - postgresdb
+      - mongodb
+      - ollama
+      - hadoop-namenode
+      - hadoop-datanode
+      - hadoop-resourcemanager
+      - hadoop-nodemanager
+      - spark-master
+      - spark-worker
+
+  # -----------------------------------------------------------------------
+  # PostgreSQL Container
+  # -----------------------------------------------------------------------
+  postgresdb:
+    image: pgvector/pgvector:pg17
+    container_name: postgresdb
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aiuser
+      POSTGRES_PASSWORD: aipassword
+      POSTGRES_DB: datadesk
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/init-scripts:/docker-entrypoint-initdb.d # <-- Automatically creates DB & tables on first boot!
+    networks:
+      - ai-data-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aiuser -d datadesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # -----------------------------------------------------------------------
+  # MongoDB Container
+  # -----------------------------------------------------------------------
+  mongodb:
+    image: mongo:8.0
+    container_name: mongodb
+    restart: unless-stopped
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=aiuser
+      - MONGO_INITDB_ROOT_PASSWORD=aipassword
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - ai-data-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # -----------------------------------------------------------------------
+  # Ollama Container (CPU-based LLM)
+  # -----------------------------------------------------------------------
+  ollama:
+    image: ollama/ollama:0.31.2
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    networks:
+      - ai-data-network
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+  ollama-init:
+    image: ollama/ollama:0.31.2
+    container_name: ollama-init
+    restart: "no"  # Run once to pull models, then exit cleanly
+    depends_on:
+      - ollama
+    networks:
+      - ai-data-network
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:                           # <-- ADD THIS SECTION
+      - OLLAMA_HOST=http://ollama:11434    # <-- ADD THIS LINE ollama pull mistral && ollama pull qwen2.5vl:3b &&
+    entrypoint: >
+      sh -c "
+        sleep 5 &&
+        ollama pull nomic-embed-text &&
+        ollama pull qwen3-vl:4b-instruct-q8_0 &&
+        ollama pull qwen3:4b-instruct-2507-q8_0
+      "
+
+  # -----------------------------------------------------------------------
+  # HADOOP CORE STORAGE (HDFS)
+  # -----------------------------------------------------------------------
+  hadoop-namenode:
+    image: bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
+    container_name: hadoop-namenode
+    restart: unless-stopped
+    ports:
+      - "9870:9870"
+      - "9000:9000"
+    volumes:
+      - hdfs-namenode_data:/hadoop/dfs/name
+      - shared_data:/datadesk-app/data
+    environment:
+      - CLUSTER_NAME=ai-course-cluster
+      - CORE_CONF_fs_defaultFS=hdfs://hadoop-namenode:9000
+    networks:
+      - ai-data-network
+
+  hadoop-datanode:
+    image: bde2020/hadoop-datanode:2.0.0-hadoop3.2.1-java8
+    container_name: hadoop-datanode
+    restart: unless-stopped
+    volumes:
+      - hdfs-datanode_data:/hadoop/dfs/data
+    environment:
+      - SERVICE_PRECONDITION=hadoop-namenode:9870
+      - CORE_CONF_fs_defaultFS=hdfs://hadoop-namenode:9000
+    depends_on:
+      - hadoop-namenode
+    networks:
+      - ai-data-network
+
+  # -----------------------------------------------------------------------
+  # HADOOP COMPUTE & RESOURCE MANAGEMENT (YARN)
+  # -----------------------------------------------------------------------
+  hadoop-resourcemanager:
+    image: bde2020/hadoop-resourcemanager:2.0.0-hadoop3.2.1-java8
+    container_name: hadoop-resourcemanager
+    restart: unless-stopped
+    ports:
+      - "8088:8088"
+    environment:
+      - SERVICE_PRECONDITION=hadoop-namenode:9870
+      - CORE_CONF_fs_defaultFS=hdfs://hadoop-namenode:9000
+      - YARN_CONF_yarn_resourcemanager_hostname=hadoop-resourcemanager
+    depends_on:
+      - hadoop-namenode
+      - hadoop-datanode
+    networks:
+      - ai-data-network
+
+  hadoop-nodemanager:
+    image: bde2020/hadoop-nodemanager:2.0.0-hadoop3.2.1-java8
+    container_name: hadoop-nodemanager
+    restart: unless-stopped
+    environment:
+      - SERVICE_PRECONDITION=hadoop-namenode:9870 hadoop-resourcemanager:8088
+      - CORE_CONF_fs_defaultFS=hdfs://hadoop-namenode:9000
+      - YARN_CONF_yarn_resourcemanager_hostname=hadoop-resourcemanager
+    depends_on:
+      - hadoop-resourcemanager
+    networks:
+      - ai-data-network
+
+  # -----------------------------------------------------------------------
+  # Spark Containers (Master and Worker)
+  # -----------------------------------------------------------------------
+  spark-master:
+    image: apache/spark:3.5.0
+    container_name: spark-master
+    restart: unless-stopped
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master --host spark-master --port 7077 --webui-port 8080
+    ports:
+      - "8080:8080"
+      - "7077:7077"
+    networks:
+      - ai-data-network
+
+  spark-worker:
+    image: apache/spark:3.5.0
+    container_name: spark-worker
+    restart: unless-stopped
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
+    depends_on:
+      - spark-master
+    networks:
+      - ai-data-network

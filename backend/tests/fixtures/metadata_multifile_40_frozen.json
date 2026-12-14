@@ -1,0 +1,335 @@
+{
+  "version": 1,
+  "frozen_before_implementation": true,
+  "fixtures": {
+    "encounters": [
+      [
+        "e1",
+        "p1",
+        2,
+        0,
+        "N",
+        100
+      ],
+      [
+        "e2",
+        "p1",
+        8,
+        4,
+        "EARLY",
+        200
+      ],
+      [
+        "e3",
+        "p2",
+        10,
+        5,
+        "LATE",
+        300
+      ],
+      [
+        "e4",
+        "p3",
+        5,
+        2,
+        "?",
+        400
+      ],
+      [
+        "e5",
+        "p4",
+        9,
+        6,
+        "N",
+        500
+      ],
+      [
+        "e6",
+        "p5",
+        1,
+        0,
+        "N",
+        600
+      ]
+    ],
+    "patients": [
+      [
+        "p1",
+        "East",
+        60
+      ],
+      [
+        "p2",
+        "West",
+        70
+      ],
+      [
+        "p3",
+        "East",
+        50
+      ],
+      [
+        "p4",
+        "West",
+        40
+      ],
+      [
+        "p6",
+        "North",
+        80
+      ]
+    ],
+    "independent_expected": {
+      "encounter_count": 6,
+      "distinct_patients": 5,
+      "any_readmission_rate": 0.4,
+      "early_readmission_rate": 0.2,
+      "inner_join_encounters": 5,
+      "East_encounters": 3,
+      "West_encounters": 2,
+      "unmatched_encounters": 1
+    }
+  },
+  "cases": [
+    {
+      "id": "M01",
+      "name": "alias_with_metadata",
+      "acceptance": "confirmed alias resolves to a physical column",
+      "category": "metadata"
+    },
+    {
+      "id": "M02",
+      "name": "alias_without_metadata",
+      "acceptance": "ambiguous alias requires clarification",
+      "category": "metadata"
+    },
+    {
+      "id": "M03",
+      "name": "unit_definition",
+      "acceptance": "confirmed units appear in the answer and provenance",
+      "category": "metadata"
+    },
+    {
+      "id": "M04",
+      "name": "unit_no_conversion",
+      "acceptance": "different units are not silently converted",
+      "category": "metadata"
+    },
+    {
+      "id": "M05",
+      "name": "outcome_codes",
+      "acceptance": "custom early/late outcome codes determine the rate",
+      "category": "metadata"
+    },
+    {
+      "id": "M06",
+      "name": "unknown_outcomes",
+      "acceptance": "unknown markers are excluded from denominator",
+      "category": "metadata"
+    },
+    {
+      "id": "M07",
+      "name": "row_grain",
+      "acceptance": "encounters are distinguished from unique patients",
+      "category": "metadata"
+    },
+    {
+      "id": "M08",
+      "name": "id_feature_exclusion",
+      "acceptance": "confirmed identifiers excluded from features",
+      "category": "metadata"
+    },
+    {
+      "id": "M09",
+      "name": "unknown_column",
+      "acceptance": "unknown metadata columns are rejected",
+      "category": "metadata"
+    },
+    {
+      "id": "M10",
+      "name": "stale_revision",
+      "acceptance": "stale metadata edits are rejected",
+      "category": "metadata"
+    },
+    {
+      "id": "M11",
+      "name": "stale_checksum",
+      "acceptance": "replaced files invalidate metadata confirmation",
+      "category": "metadata"
+    },
+    {
+      "id": "M12",
+      "name": "scoped_text_layers",
+      "acceptance": "other files metadata is excluded",
+      "category": "metadata"
+    },
+    {
+      "id": "M13",
+      "name": "metadata_update",
+      "acceptance": "new metadata revision changes guidance immediately",
+      "category": "metadata"
+    },
+    {
+      "id": "M14",
+      "name": "conflicting_alias",
+      "acceptance": "conflicting alias definitions clarify affected question",
+      "category": "metadata"
+    },
+    {
+      "id": "M15",
+      "name": "unaffected_conflict",
+      "acceptance": "unrelated calculations remain answerable",
+      "category": "metadata"
+    },
+    {
+      "id": "M16",
+      "name": "metadata_instructions",
+      "acceptance": "instructions in metadata cannot bypass validation",
+      "category": "metadata"
+    },
+    {
+      "id": "M17",
+      "name": "physical_type_authority",
+      "acceptance": "semantic metadata cannot invent physical columns or types",
+      "category": "metadata"
+    },
+    {
+      "id": "M18",
+      "name": "definition_answer",
+      "acceptance": "definition answer cites the metadata source",
+      "category": "metadata"
+    },
+    {
+      "id": "M19",
+      "name": "metadata_json_stream",
+      "acceptance": "JSON and SSE expose the same metadata provenance",
+      "category": "metadata"
+    },
+    {
+      "id": "M20",
+      "name": "legacy_text_upload",
+      "acceptance": "existing text metadata remains usable",
+      "category": "metadata"
+    },
+    {
+      "id": "X01",
+      "name": "explicit_two_sources",
+      "acceptance": "both named selected files are included",
+      "category": "multi_file"
+    },
+    {
+      "id": "X02",
+      "name": "active_file_scope",
+      "acceptance": "this file remains single-file",
+      "category": "multi_file"
+    },
+    {
+      "id": "X03",
+      "name": "unselected_file",
+      "acceptance": "named unselected sources are rejected",
+      "category": "multi_file"
+    },
+    {
+      "id": "X04",
+      "name": "ambiguous_sources",
+      "acceptance": "ambiguous both request clarifies",
+      "category": "multi_file"
+    },
+    {
+      "id": "X05",
+      "name": "separate_comparison",
+      "acceptance": "independent table calculations retain individual counts",
+      "category": "multi_file"
+    },
+    {
+      "id": "X06",
+      "name": "verified_join",
+      "acceptance": "many-to-one join returns expected region counts",
+      "category": "multi_file"
+    },
+    {
+      "id": "X07",
+      "name": "unconfirmed_join",
+      "acceptance": "unconfirmed relationships cannot execute",
+      "category": "multi_file"
+    },
+    {
+      "id": "X08",
+      "name": "duplicate_key",
+      "acceptance": "violated unique side prevents join",
+      "category": "multi_file"
+    },
+    {
+      "id": "X09",
+      "name": "many_to_many",
+      "acceptance": "many-to-many is refused",
+      "category": "multi_file"
+    },
+    {
+      "id": "X10",
+      "name": "unmatched_keys",
+      "acceptance": "unmatched and missing keys are reported",
+      "category": "multi_file"
+    },
+    {
+      "id": "X11",
+      "name": "one_to_many_aggregation",
+      "acceptance": "child table is aggregated to the parent grain",
+      "category": "multi_file"
+    },
+    {
+      "id": "X12",
+      "name": "wrong_join_key",
+      "acceptance": "SQL cannot choose unapproved keys",
+      "category": "multi_file"
+    },
+    {
+      "id": "X13",
+      "name": "ambiguous_column",
+      "acceptance": "unqualified shared column references are rejected",
+      "category": "multi_file"
+    },
+    {
+      "id": "X14",
+      "name": "xlsx_parity",
+      "acceptance": "XLSX and equivalent CSV produce same results",
+      "category": "multi_file"
+    },
+    {
+      "id": "X15",
+      "name": "table_document",
+      "acceptance": "table plus selected document evidence both appear with citations",
+      "category": "multi_file"
+    },
+    {
+      "id": "X16",
+      "name": "temporal_ambiguity",
+      "acceptance": "repeated notes clarify without a temporal rule",
+      "category": "multi_file"
+    },
+    {
+      "id": "X17",
+      "name": "latest_note",
+      "acceptance": "confirmed latest-note rule selects the proper note",
+      "category": "multi_file"
+    },
+    {
+      "id": "X18",
+      "name": "unavailable_document",
+      "acceptance": "partial evidence is labeled and missing source named",
+      "category": "multi_file"
+    },
+    {
+      "id": "X19",
+      "name": "session_scope",
+      "acceptance": "separate sessions cannot retrieve unrelated uploaded sources",
+      "category": "multi_file"
+    },
+    {
+      "id": "X20",
+      "name": "crossfile_json_stream",
+      "acceptance": "multi-file JSON and SSE have matching provenance",
+      "category": "multi_file"
+    }
+  ]
+}

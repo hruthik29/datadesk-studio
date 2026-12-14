@@ -1,0 +1,45 @@
+# 1. Base NVIDIA CUDA runtime image
+FROM nvidia/cuda:12.1.1-runtime-ubuntu22.04
+
+WORKDIR /datadesk-app
+
+# 2. Set global Environment Variables (including HF_HOME for build and runtime)
+ENV JAVA_HOME=/usr/lib/jvm/default-java \
+    HF_HOME=/tmp/huggingface_cache \
+    PYTHONUNBUFFERED=1 \
+    ANONYMIZED_TELEMETRY=False
+
+# 3. Install Python 3.11, Pip, JRE, and procps
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        python3.11 \
+        python3.11-dev \
+        python3-pip \
+        default-jre-headless \
+        procps && \
+    rm -rf /var/lib/apt/lists/*
+
+# 4. Force 'python' and 'python3' to point to Python 3.11
+RUN update-alternatives --install /usr/bin/python python /usr/bin/python3.11 1 && \
+    update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.11 1
+
+# 5. Upgrade core build tools
+RUN python -m pip install --upgrade pip setuptools wheel
+
+# 6. Copy requirements and install dependencies
+COPY requirements_gpu.txt requirements.txt
+RUN python -m pip install --no-cache-dir -r requirements.txt
+RUN apt-get update && apt-get install -y docker.io && rm -rf /var/lib/apt/lists/*
+
+# 7. Setup HuggingFace cache directory with full permissions
+RUN mkdir -p /tmp/huggingface_cache && chmod -R 777 /tmp/huggingface_cache
+
+# 8. Pre-download models directly into HF_HOME cache
+RUN python -c "from sentence_transformers import SentenceTransformer, CrossEncoder; \
+    SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2'); \
+    CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')"
+
+# 9. Copy remaining application source code
+COPY . .
+
+CMD ["python", "app.py"]

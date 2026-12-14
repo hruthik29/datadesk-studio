@@ -1,0 +1,16 @@
+[
+  {
+    "question": "How many rows exist in the active heart dataset?",
+    "active_file": "heart.csv",
+    "expected_route": "sqlite",
+    "expected_source": "heart.csv",
+    "expected_terms": ["rows"]
+  },
+  {
+    "question": "Explain the documented patient readmission outcomes.",
+    "active_file": "dataset_for_students_1.csv",
+    "expected_route": "knowledge_base",
+    "expected_source": "dataset_for_students_1.csv",
+    "expected_terms": ["patient", "outcome"]
+  }
+]

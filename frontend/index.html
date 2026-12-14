@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DataDesk Studio</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="brand">
+          <div class="brand-mark">D</div>
+          <div>
+            <p class="eyebrow">UNC Charlotte AI</p>
+            <h1>DataDesk</h1>
+          </div>
+        </div>
+        <p class="header-copy">AI-Enabled Scalable Data System</p>
+      </header>
+
+      <main class="workspace" id="workspace">
+        <section class="workspace-panel sources-panel" data-panel="sources">
+          <div class="panel-titlebar">
+            <div>
+              <p class="eyebrow">Sources</p>
+              <h2>Upload & stream</h2>
+            </div>
+            <div class="panel-controls" aria-label="Sources panel controls">
+              <button class="panel-control collapse-control" type="button" data-panel-control="collapse" data-panel-target="sources" aria-label="Collapse Sources panel"><span class="collapse-icon" aria-hidden="true"></span></button>
+            </div>
+          </div>
+
+          <label class="source-upload" id="dropZone">
+            <input id="fileInput" type="file" accept=".csv,text/csv,.pdf,application/pdf,.xlsx,.xls,.json,application/json,.txt,.md" multiple />
+            <span class="upload-icon">+</span>
+            <strong>Add sources</strong>
+            <small>Upload PDFs, spreadsheets, CSV, or JSON files.</small>
+          </label>
+
+          <div class="source-status" id="fileMeta">No sources added yet</div>
+          <div class="active-target" id="activeTarget" title="Active workflow target: default dataset">Default dataset</div>
+          <div class="source-list" id="sourceList">
+            <div class="empty-source">Uploaded files will appear here.</div>
+          </div>
+
+          <section class="stream-panel" aria-label="Streaming data">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">Streaming data</p>
+                <h3>Live capture</h3>
+              </div>
+            </div>
+            <div class="stream-connect">
+              <label for="streamUrlInput">Streaming source URL</label>
+              <input id="streamUrlInput" type="url" value="/api/stream/healthcare" placeholder="Paste SSE stream URL" />
+              <label for="streamSinkSelect" style="margin-top: 6px; display: block; font-size: 0.74rem; color: var(--muted); font-weight: 500;">Target Storage Sink:</label>
+              <select id="streamSinkSelect" class="db-engine-select" style="width: 100%; margin-bottom: 6px; padding: 4px 6px; font-size: 0.76rem; border-radius: 4px;">
+                <option value="csv">Local CSV Snapshot</option>
+                <option value="postgres">PostgreSQL (streaming_events)</option>
+                <option value="mongo">MongoDB (streaming_events)</option>
+                <option value="hdfs">HDFS (/user/datadesk/streaming/)</option>
+                <option value="all">All Engines (CSV + Postgres + Mongo + HDFS)</option>
+              </select>
+              <div class="stream-actions">
+                <button class="secondary-button" id="connectStreamButton" type="button">Connect Stream</button>
+                <button class="secondary-button" id="disconnectStreamButton" type="button" disabled>Disconnect</button>
+              </div>
+            </div>
+            <div class="stream-status" id="streamStatus">Stream is idle.</div>
+            <div class="stream-list" id="streamList">
+              <div class="empty-state">Incoming records will appear here.</div>
+            </div>
+          </section>
+        </section>
+
+        <div class="resize-handle resize-handle-left" data-resize-handle="left" aria-label="Resize Sources and AI Workspace" role="separator" tabindex="0">
+          <span aria-hidden="true"></span>
+        </div>
+
+        <section class="workspace-panel center-panel" data-panel="center">
+          <div class="panel-titlebar center-titlebar">
+            <div>
+              <p class="eyebrow">AI workspace</p>
+              <h2 id="centerTitle">Assistant</h2>
+            </div>
+            <div class="center-tabs" aria-label="Center view switcher">
+              <button class="center-tab is-active" type="button" data-center-view="chat">Chat</button>
+              <button class="center-tab" type="button" data-center-view="activity">Activity</button>
+              <button class="center-tab" type="button" data-center-view="visualization">Visualization</button>
+            </div>
+            <div class="ai-health" id="aiHealth" title="AI service status">
+              <span class="ai-health-dot"></span>
+              <span>Checking AI services...</span>
+            </div>
+            <div class="panel-controls" aria-label="AI workspace panel controls">
+              <button class="panel-control collapse-control" type="button" data-panel-control="collapse" data-panel-target="center" aria-label="Collapse AI workspace panel"><span class="collapse-icon" aria-hidden="true"></span></button>
+            </div>
+          </div>
+
+          <section class="center-view is-active" id="assistantView" data-view-panel="chat">
+            <div class="assistant-card">
+              <div class="assistant-thread" id="assistantThread">
+                <div class="assistant-empty">
+                  Ask a question about uploaded sources, cleaned data, storage, or live stream captures.
+                </div>
+              </div>
+              <form class="assistant-form" id="assistantForm">
+                <div class="assistant-form-header">
+                  <label for="assistantInput">AI assistant</label>
+                  <button class="metadata-layer-button" id="manageMetadataButton" type="button">Manage Metadata</button>
+                  <button class="metadata-layer-button" id="metadataLayerButton" type="button">Add Metadata Layer</button>
+                  <input id="metadataLayerInput" type="file" accept=".txt,.md,text/plain,text/markdown" hidden />
+                </div>
+                <div class="assistant-input-row">
+                  <textarea id="assistantInput" rows="3" placeholder="Ask a question about your data"></textarea>
+                  <button type="submit">Send</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <section class="center-view activity-view" id="activityView" data-view-panel="activity">
+            <div class="workflow-output" id="workflowOutput">
+              Choose a Studio action on the right. Detailed workflow results and download links will appear here.
+            </div>
+          </section>
+
+          <section class="center-view visualization-view" id="visualizationView" data-view-panel="visualization">
+            <!-- Analysis Control Bar -->
+            <section class="analysis-control-bar">
+              <div class="analysis-controls-wrapper">
+                <div class="analysis-target-row">
+                  <div class="analysis-target-group">
+                    <label for="analysisTargetSelect">Target Feature (Y):</label>
+                    <select id="analysisTargetSelect" aria-label="Select target feature for analysis">
+                      <option value="">(Select a target feature)</option>
+                    </select>
+                  </div>
+                  <button id="runAnalysisBtn" class="analysis-run-btn" type="button">
+                    <span class="btn-icon">⚡</span>
+                    <span class="btn-text">Run Target Analysis</span>
+                  </button>
+                </div>
+                
+                <div class="analysis-features-row">
+                  <div class="feature-selector-container">
+                    <label for="featureSelectorTrigger">Predictor Features (X):</label>
+                    <div class="feature-dropdown-wrapper">
+                      <button type="button" id="featureSelectorTrigger" class="feature-selector-trigger" aria-haspopup="true" aria-expanded="false">
+                        <span id="featureSelectorSummary">All Features Selected</span>
+                        <span class="dropdown-chevron">▾</span>
+                      </button>
+                      <div id="featureSelectorDropdown" class="feature-selector-dropdown is-hidden">
+                        <div class="feature-dropdown-header">
+                          <input type="text" id="featureSearchInput" class="feature-search-input" placeholder="Search features..." />
+                          <div class="feature-quick-actions">
+                            <button type="button" id="selectAllFeaturesBtn" class="quick-btn">Select All</button>
+                            <button type="button" id="deselectAllFeaturesBtn" class="quick-btn">Deselect All</button>
+                            <button type="button" id="selectRecommendedBtn" class="quick-btn is-accent" title="Select real predictors, excluding ID columns">Recommended Only</button>
+                          </div>
+                        </div>
+                        <div id="featureCheckboxList" class="feature-checkbox-list">
+                          <!-- Checkboxes populated via JS -->
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="analysis-subtabs" aria-label="Analysis mode switcher">
+                <button class="analysis-tab is-active" type="button" data-analysis-tab="overview">Overview</button>
+                <button class="analysis-tab" type="button" data-analysis-tab="distribution">Violin Distributions</button>
+                <button class="analysis-tab" type="button" data-analysis-tab="correlation">Correlation Heatmap</button>
+                <button class="analysis-tab" type="button" data-analysis-tab="mutual_info">Mutual Information</button>
+                <button class="analysis-tab" type="button" data-analysis-tab="single_models">Single-Feature Models</button>
+                <button class="analysis-tab" type="button" data-analysis-tab="integrated">Integrated Scorecard</button>
+              </div>
+            </section>
+
+            <section class="metric-grid" aria-label="Dataset summary metrics">
+              <article class="metric-card">
+                <span>Rows</span>
+                <strong id="rowCount">0</strong>
+              </article>
+              <article class="metric-card">
+                <span>Columns</span>
+                <strong id="columnCount">0</strong>
+              </article>
+              <article class="metric-card">
+                <span>Numeric Fields</span>
+                <strong id="numericCount">0</strong>
+              </article>
+              <article class="metric-card">
+                <span>Missing Cells</span>
+                <strong id="missingCount">0</strong>
+              </article>
+            </section>
+
+            <!-- Subpanel 0: General Column Overview -->
+            <div class="analysis-subpanel is-active" id="subpanelOverview" data-analysis-panel="overview">
+              <section class="content-grid">
+                <article class="panel large-panel" id="columns">
+                  <div class="panel-header">
+                    <div>
+                      <p class="eyebrow">Column profile</p>
+                      <h3>Detected fields</h3>
+                    </div>
+                    <select id="columnSelector" aria-label="Select column for details"></select>
+                  </div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Column</th>
+                          <th>Type</th>
+                          <th>Missing</th>
+                          <th>Unique</th>
+                          <th>Mean / Top Value</th>
+                        </tr>
+                      </thead>
+                      <tbody id="columnTable">
+                        <tr>
+                          <td colspan="5" class="empty-cell">Upload a CSV file to view column information.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </article>
+
+                <article class="panel stat-panel">
+                  <div class="panel-header">
+                    <div>
+                      <p class="eyebrow">Selected field</p>
+                      <h3 id="selectedColumnName">No column selected</h3>
+                    </div>
+                  </div>
+                  <div class="stats-list" id="statsList">
+                    <div class="empty-state">Statistics will appear after a CSV file is uploaded.</div>
+                  </div>
+                </article>
+              </section>
+
+              <section class="content-grid">
+                <article class="panel chart-panel">
+                  <div class="panel-header">
+                    <div>
+                      <p class="eyebrow">Distribution</p>
+                      <h3 id="chartTitle">Chart preview</h3>
+                    </div>
+                  </div>
+                  <div class="chart-stage">
+                    <canvas id="mainChart" width="900" height="380" aria-label="Column visualization"></canvas>
+                    <div id="chartEmpty" class="empty-state chart-empty">Upload a CSV file to visualize columns.</div>
+                  </div>
+                </article>
+
+                <article class="panel insight-panel">
+                  <div class="panel-header">
+                    <div>
+                      <p class="eyebrow">Quick notes</p>
+                      <h3>Data quality</h3>
+                    </div>
+                  </div>
+                  <ul class="insight-list" id="insightList">
+                    <li>Upload a CSV file to generate basic quality checks.</li>
+                  </ul>
+                </article>
+              </section>
+            </div>
+
+            <!-- Subpanel 1: Violin & Distribution Comparison -->
+            <div class="analysis-subpanel" id="subpanelDistribution" data-analysis-panel="distribution">
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <p class="eyebrow">Distribution Comparison</p>
+                    <h3 id="distPanelTitle">Feature Distributions Across Target Groups</h3>
+                  </div>
+                  <div class="panel-actions-inline">
+                    <label for="distFeatureSelect">Select Feature:</label>
+                    <select id="distFeatureSelect"></select>
+                  </div>
+                </div>
+                <div class="dist-stage" id="distStage">
+                  <div class="empty-state">Select a target feature and click "Run Target Analysis" to view distribution comparisons.</div>
+                </div>
+              </section>
+            </div>
+
+            <!-- Subpanel 2: Correlation Analysis & Heatmap -->
+            <div class="analysis-subpanel" id="subpanelCorrelation" data-analysis-panel="correlation">
+              <section class="content-grid">
+                <article class="panel large-panel">
+                  <div class="panel-header">
+                    <div>
+                      <p class="eyebrow">Correlation Matrix</p>
+                      <h3>Pearson Correlation Heatmap</h3>
+                    </div>
+                  </div>
+                  <div class="heatmap-stage" id="heatmapStage">
+                    <div class="empty-state">Run Target Analysis to generate the correlation heatmap.</div>
+                  </div>
+                </article>
+                <article class="panel stat-panel">
+                  <div class="panel-header">
+                    <div>
+                      <p class="eyebrow">Target Relationship</p>
+                      <h3>Sorted Feature Correlations</h3>
+                    </div>
+                  </div>
+                  <div class="corr-rankings-stage" id="corrRankingsStage">
+                    <div class="empty-state">Run Target Analysis to view feature correlations.</div>
+                  </div>
+                </article>
+              </section>
+            </div>
+
+            <!-- Subpanel 3: Mutual Information -->
+            <div class="analysis-subpanel" id="subpanelMutualInfo" data-analysis-panel="mutual_info">
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <p class="eyebrow">Information Gain</p>
+                    <h3>Mutual Information With Target</h3>
+                  </div>
+                  <span class="muted" id="miTargetBadge">Target: -</span>
+                </div>
+                <div class="mi-stage" id="miStage">
+                  <div class="empty-state">Run Target Analysis to calculate Mutual Information scores.</div>
+                </div>
+              </section>
+            </div>
+
+            <!-- Subpanel 4: Single-Feature Models -->
+            <div class="analysis-subpanel" id="subpanelSingleModels" data-analysis-panel="single_models">
+              <section class="content-grid">
+                <article class="panel large-panel">
+                  <div class="panel-header">
+                    <div>
+                      <p class="eyebrow">Predictive Power</p>
+                      <h3>Single-Feature Model Leaderboard</h3>
+                    </div>
+                  </div>
+                  <div class="single-model-table-stage" id="singleModelTableStage">
+                    <div class="empty-state">Run Target Analysis to train single-feature baseline models.</div>
+                  </div>
+                </article>
+                <article class="panel stat-panel">
+                  <div class="panel-header">
+                    <div>
+                      <p class="eyebrow">Comparison Chart</p>
+                      <h3 id="singleModelChartTitle">Performance vs Baseline</h3>
+                    </div>
+                  </div>
+                  <div class="single-model-chart-stage" id="singleModelChartStage">
+                    <div class="empty-state">Model performance comparisons will appear here.</div>
+                  </div>
+                </article>
+              </section>
+            </div>
+
+            <!-- Subpanel 5: Integrated Scorecard -->
+            <div class="analysis-subpanel" id="subpanelIntegrated" data-analysis-panel="integrated">
+              <section class="panel">
+                <div class="panel-header">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <div>
+                      <p class="eyebrow">Multi-Criteria Feature Evaluation</p>
+                      <h3>Integrated Results & Feature Rankings</h3>
+                    </div>
+                    <button type="button" class="rating-info-btn" id="integratedScorecardInfoBtn" title="Click to see how integrated scores and feature importance are calculated">ℹ️</button>
+                  </div>
+                  <div class="scorecard-weights-badge">
+                    <span>Weights: 30% Correlation · 35% Mutual Info · 35% Predictiveness</span>
+                  </div>
+                </div>
+                <div class="integrated-summary-stage" id="integratedSummaryStage">
+                  <div class="empty-state">Run Target Analysis to compute the unified feature scorecard.</div>
+                </div>
+              </section>
+            </div>
+
+            <!-- Row Preview Section -->
+            <section class="panel" id="preview" style="margin-top: 20px;">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Preview rows</p>
+                  <h3>Dataset preview</h3>
+                </div>
+                <span class="muted">First 10 rows</span>
+              </div>
+              <div class="table-wrap preview-table">
+                <table id="previewTable">
+                  <tbody>
+                    <tr>
+                      <td class="empty-cell">Upload a CSV file to preview records.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </section>
+        </section>
+
+        <div class="resize-handle resize-handle-right" data-resize-handle="right" aria-label="Resize AI Workspace and Studio" role="separator" tabindex="0">
+          <span aria-hidden="true"></span>
+        </div>
+
+        <aside class="workspace-panel studio-panel" data-panel="studio">
+          <div class="panel-titlebar">
+            <div>
+              <p class="eyebrow">Studio</p>
+              <h2>Actions</h2>
+            </div>
+            <div class="panel-controls" aria-label="Studio panel controls">
+              <button class="panel-control collapse-control" type="button" data-panel-control="collapse" data-panel-target="studio" aria-label="Collapse Studio panel"><span class="collapse-icon" aria-hidden="true"></span></button>
+            </div>
+          </div>
+
+          <div class="studio-actions" aria-label="Studio actions">
+            <article class="workflow-card" data-workflow-card="reckoning">
+              <button class="workflow-button" type="button" data-workflow="reckoning">
+                <span class="workflow-kicker">Explore</span>
+                <strong>Data Exploration and Wrangling</strong>
+                <small>Clean and prepare data</small>
+              </button>
+              <div class="sub-action-panel" data-sub-actions="reckoning"></div>
+            </article>
+
+            <article class="workflow-card" data-workflow-card="storage">
+              <button class="workflow-button" type="button" data-workflow="storage">
+                <span class="workflow-kicker">Database</span>
+                <strong>Database Architecture and Implementation</strong>
+                <small>HDFS, schema, SQLite</small>
+              </button>
+              <div class="sub-action-panel" data-sub-actions="storage"></div>
+            </article>
+
+            <article class="workflow-card" data-workflow-card="distributed">
+              <button class="workflow-button" type="button" data-workflow="distributed">
+                <span class="workflow-kicker">Pipeline</span>
+                <strong>Distributed Processing and Pipelines</strong>
+                <small>Demo module</small>
+              </button>
+              <div class="sub-action-panel" data-sub-actions="distributed"></div>
+            </article>
+
+            <article class="workflow-card" data-workflow-card="prediction">
+              <button class="workflow-button" type="button" data-workflow="prediction">
+                <span class="workflow-kicker">AI/ML</span>
+                <strong>AI and Machine Learning Integration</strong>
+                <small>Classification, clustering, RAG</small>
+              </button>
+              <div class="sub-action-panel" data-sub-actions="prediction"></div>
+            </article>
+
+            <article class="workflow-card" data-workflow-card="aiApplications">
+              <button class="workflow-button" type="button" data-workflow="aiApplications">
+                <span class="workflow-kicker">Apps</span>
+                <strong>AI Applications</strong>
+                <small>Recommendation, search, agents</small>
+              </button>
+              <div class="sub-action-panel" data-sub-actions="aiApplications"></div>
+            </article>
+
+            <article class="workflow-card" data-workflow-card="vectordb">
+              <button class="workflow-button" type="button" data-workflow="vectordb">
+                <span class="workflow-kicker">Vector DB</span>
+                <strong>Vector DB & Knowledge Plane</strong>
+                <small>pgvector, similarity test, purge</small>
+              </button>
+              <div class="sub-action-panel" data-sub-actions="vectordb"></div>
+            </article>
+
+            <button class="workflow-button visualization-button" type="button" data-center-view="visualization">
+              <span class="workflow-kicker">View</span>
+              <strong>Visualization</strong>
+              <small>Profile active data</small>
+            </button>
+          </div>
+
+          <div class="studio-result" id="studioResult">
+            <strong>Ready</strong>
+            <span>Select an action to see a short status here. Full details open in Activity.</span>
+          </div>
+
+          <div class="studio-help">
+            <strong>Workflow guide</strong>
+            <span>Pick an action here. Short results stay here; full details appear in Activity.</span>
+          </div>
+        </aside>
+
+        <div class="restore-tray" aria-label="Restore collapsed panels">
+          <button class="restore-chip" type="button" data-restore-panel="sources">Sources</button>
+          <button class="restore-chip" type="button" data-restore-panel="center">AI Workspace</button>
+          <button class="restore-chip" type="button" data-restore-panel="studio">Studio</button>
+        </div>
+      </main>
+    </div>
+
+    <!-- Rating Explanation Modal -->
+    <div id="ratingInfoModal" class="modal-backdrop is-hidden" aria-hidden="true" role="dialog" aria-labelledby="ratingModalTitle">
+      <div class="modal-dialog rating-info-dialog">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Statistical Guide</p>
+            <h3 id="ratingModalTitle">How Feature Ratings & Metrics Work</h3>
+          </div>
+          <button type="button" class="modal-close-btn" id="closeRatingModalBtn" aria-label="Close dialog">✕</button>
+        </div>
+        <div class="modal-body">
+          <section class="rating-guide-section">
+            <h4>Rating Classification Criteria</h4>
+            <div class="rating-guide-grid">
+              <div class="rating-guide-card rating-guide-strong">
+                <span class="metric-badge-high">🟢 Strong Predictor</span>
+                <p>Features that demonstrate high standalone predictive capability. Accuracy or ROC-AUC &ge; <strong>75%</strong>, or provides <strong>&gt; +15% lift</strong> over the baseline majority class.</p>
+              </div>
+              <div class="rating-guide-card rating-guide-moderate">
+                <span class="metric-badge-med">🟡 Moderate Predictor</span>
+                <p>Features with meaningful signal but requiring combination with other variables. Accuracy or ROC-AUC between <strong>60% &ndash; 75%</strong>, or provides <strong>&gt; +5% lift</strong> over baseline.</p>
+              </div>
+              <div class="rating-guide-card rating-guide-weak">
+                <span class="metric-badge-low">🔴 Weak / Noise</span>
+                <p>Features that perform near or below baseline majority guess (&lt; <strong>60%</strong> accuracy or negligible lift). Provides little predictive signal on its own.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="rating-guide-section" style="margin-top: 16px;">
+            <h4>Metric Definitions</h4>
+            <ul class="rating-metric-list">
+              <li><strong>Baseline:</strong> The success rate achieved by simply predicting the majority class for every sample (e.g. 53.4%). A model is only useful if it beats this baseline.</li>
+              <li><strong>CV Accuracy:</strong> 5-Fold Stratified Cross-Validated accuracy. Testing across 5 independent test folds ensures the score is not overfitted.</li>
+              <li><strong>ROC-AUC:</strong> Area Under the Receiver Operating Characteristic Curve ($0.50$ = random coin toss, $1.00$ = perfect classification). We use One-vs-Rest weighted multiclass ROC-AUC.</li>
+              <li><strong>F1-Score:</strong> Weighted harmonic mean of precision and recall, especially important when classes are imbalanced.</li>
+            </ul>
+          </section>
+
+          <section class="rating-guide-section" style="margin-top: 16px;">
+            <h4>Model Selection Strategy</h4>
+            <p class="text-sm">
+              We automatically select <strong>Logistic / Ridge Regression</strong> for continuous numerical measurements (evaluating linear relationships) and <strong>Decision Trees</strong> for discrete / categorical attributes (evaluating non-linear subgroup splits).
+            </p>
+          </section>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="panel-control-btn" id="dismissRatingModalBtn">Got it</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Integrated Scorecard Explanation Modal -->
+    <div id="integratedScorecardInfoModal" class="modal-backdrop is-hidden" aria-hidden="true" role="dialog" aria-labelledby="integratedModalTitle">
+      <div class="modal-dialog rating-info-dialog">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">Methodology & Guide</p>
+            <h3 id="integratedModalTitle">How Integrated Scores & Feature Importance Are Calculated</h3>
+          </div>
+          <button type="button" class="modal-close-btn" id="closeIntegratedModalBtn" aria-label="Close dialog">✕</button>
+        </div>
+        <div class="modal-body">
+          <section class="rating-guide-section">
+            <h4>Component Evaluation Criteria</h4>
+            <div class="rating-guide-grid">
+              <div class="rating-guide-card rating-guide-strong">
+                <span class="metric-badge-high">📈 Correlation Score (30% Weight)</span>
+                <p>Measures linear association between the feature and the target variable using the absolute Pearson correlation coefficient (|r|), scaled from <strong>0 to 100</strong>.</p>
+              </div>
+              <div class="rating-guide-card rating-guide-strong">
+                <span class="metric-badge-high">🔍 Mutual Information (35% Weight)</span>
+                <p>Information-theoretic dependency metric quantifying non-linear information gain with respect to target classes/values (scaled relative to maximum observed signal).</p>
+              </div>
+              <div class="rating-guide-card rating-guide-strong">
+                <span class="metric-badge-high">🎯 Predictive Score (35% Weight)</span>
+                <p>Standalone predictive power evaluated via 5-fold cross-validation (Classification Accuracy or Regression R&sup2;) using Logistic Regression or Decision Trees.</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="rating-guide-section" style="margin-top: 16px;">
+            <h4>Composite Score Formula</h4>
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px 16px; border-radius: 8px; font-family: monospace; font-size: 0.88rem; color: #1e293b; line-height: 1.5;">
+              Composite Score = (0.30 &times; Correlation) + (0.35 &times; Normalized Mutual Info) + (0.35 &times; Standalone Model Score)
+            </div>
+            <p class="text-sm" style="margin-top: 8px; color: #64748b;">
+              Each metric is normalized from 0 to 100 before weighting to generate the overall multi-criteria feature score out of 100.
+            </p>
+          </section>
+
+          <section class="rating-guide-section" style="margin-top: 16px;">
+            <h4>Importance Tiers</h4>
+            <ul class="rating-metric-list">
+              <li><strong>Strong Driver (Score &ge; 60):</strong> High predictive power across linear, non-linear, and standalone model tests. Essential for primary modeling.</li>
+              <li><strong>Moderate Driver (Score 35 &ndash; 59.9):</strong> Valuable secondary predictor that contributes significant signal when combined with other features.</li>
+              <li><strong>Weak / Noise (Score &lt; 35):</strong> Minimal signal or near-baseline performance; candidate for pruning.</li>
+              <li><strong>ID / Identifier:</strong> Flagged high-cardinality record identifier or key (excluded from top driver recommendations to prevent target leakage).</li>
+            </ul>
+          </section>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="panel-control-btn" id="dismissIntegratedModalBtn">Got it</button>
+        </div>
+      </div>
+    </div>
+
+
+    <dialog id="datasetMetadataDialog" class="metadata-dialog">
+      <header><h2>Dataset metadata</h2><button type="button" id="metadataClose">Close</button></header>
+      <p>Define what your data means. Confirm relationships only after reviewing their keys and row grain.</p>
+      <form id="datasetMetadataForm">
+        <label>Source <select id="metadataSource"></select></label>
+        <label>Description <textarea id="metadataDescription" rows="2"></textarea></label>
+        <label>One row represents <input id="metadataGrain" placeholder="e.g. one hospital encounter"></label>
+        <div id="metadataColumnFields"></div>
+        <fieldset><legend>Document identity and time</legend>
+          <label>Entity key <select id="metadataEntityKey"></select></label>
+          <label>Timestamp key <select id="metadataTimeKey"></select></label>
+          <label>Rule for repeated notes <select id="metadataTemporalRule"><option value="">Ask which note</option><option value="latest">Use latest timestamp</option></select></label>
+        </fieldset>
+        <fieldset><legend>Relationships</legend><div id="metadataRelationships"></div><button id="metadataAddRelationship" type="button">Add relationship</button></fieldset>
+        <p id="metadataEditorStatus" role="status" aria-live="polite"></p>
+        <button type="submit">Validate and save metadata</button>
+      </form>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>

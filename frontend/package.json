@@ -1,0 +1,15 @@
+{
+  "name": "datadesk-frontend-app",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "http-proxy-middleware": "^3.0.0"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "targeted_tests": 132,
+  "frozen_cases": 40,
+  "additional_new_guards": 25,
+  "existing_unit_regressions": 67,
+  "live_initial_passed": 37,
+  "live_affected_passed": 5,
+  "live_affected_total": 5,
+  "live_case_verification_passed": 40,
+  "live_case_verification_total": 40,
+  "fresh_initial_passed": 4,
+  "fresh_initial_total": 5,
+  "fresh_passed": 5,
+  "fresh_total": 5,
+  "existing_benchmark_passed": 57,
+  "existing_benchmark_total": 60,
+  "previous_passes_regressed": [],
+  "existing_known_failures": [
+    "LG-042",
+    "LG-057",
+    "LG-058"
+  ],
+  "original_data_files_unchanged": 36,
+  "release_hashes": {
+    "backend\\app.py": "2dcd0a20fd671e5476400cb9e6ebd7a9e36651f82e196086f5c32cbc42a764b5",
+    "backend\\services\\agent_orchestrator.py": "e1a564ab6c820884afd2b6003a56e7a2de608d1e9772086b5c2d80824f5559ba",
+    "backend\\services\\guided_workspace.py": "b189d7a2a3576341a49529699268661a8d875546fbcb66a5c7f21508d55cddb5",
+    "backend\\services\\langgraph_orchestrator.py": "f520affd1bf9afd6be28fc384b6df91d7e2eed011527d027051431f1e955827e",
+    "backend\\services\\metadata_catalog.py": "33dc7821f19756afb55a64b1cd99b72361d7387592b182894fa42a5aee0fb11d",
+    "backend\\services\\rag_pipeline.py": "5fcd4985c9fb762b9f5101dd44d6340572d6a8c69635afc58416b9d22d5e6721",
+    "backend\\services\\schema_metadata_service.py": "c00895d99266c6f3afc23bec7ed1c750a3fd729975a3a09a1925b8799290ce92",
+    "backend\\services\\workspace_sql.py": "50ab5b9b5b0436d21f2bfde8d88215f07c7d39955c79949d8cd7be683e7b0a04",
+    "frontend\\app.js": "66efbb6ecec891d8215d21fdc8a3d66cb695f168ce7120d9da021ab46998a298",
+    "frontend\\index.html": "5be00f52a016aa1e5d8f84bf629edcfaeae5f9fe668b6e1de4f469fc2635c628",
+    "frontend\\styles.css": "ea0eb26d778b7f8908d1d32fd7e8607571728e11e87c48db0a10050cd2220bb0"
+  }
+}

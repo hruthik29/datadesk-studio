@@ -1,0 +1,56 @@
+# =========================================================================
+# NETWORKS BLOCK
+# This sets up an internal virtual network switch for our containers.
+# =========================================================================
+networks:
+  ai-data-network:
+    driver: bridge
+    name: ai-data-network
+
+# =========================================================================
+# VOLUMES BLOCK
+# This ensures data persists on your hard drive when containers restart.
+# =========================================================================
+volumes:
+  ollama_data:
+
+services:
+  # -----------------------------------------------------------------------
+  # Ollama Container (CPU-based LLM)
+  # -----------------------------------------------------------------------
+  ollama:
+    image: ollama/ollama:0.31.2
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    networks:
+      - ai-data-network
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+  ollama-init:
+    image: ollama/ollama:0.31.2
+    container_name: ollama-init
+    restart: "no"  # Run once to pull models, then exit cleanly
+    depends_on:
+      - ollama
+    networks:
+      - ai-data-network
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:                           
+      - OLLAMA_HOST=http://ollama:11434    
+    entrypoint: >
+      sh -c "
+        sleep 5 &&
+        ollama pull nomic-embed-text &&
+        ollama pull qwen3-vl:4b-instruct-q8_0 &&
+        ollama pull qwen3:4b-instruct-2507-q8_0
+      "

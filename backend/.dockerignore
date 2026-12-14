@@ -1,0 +1,12 @@
+# .dockerignore
+node_modules
+venv
+.venv
+__pycache__
+*.pyc
+.git
+.gitignore
+data/
+*.log
+dist/
+build/

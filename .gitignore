@@ -1,0 +1,49 @@
+# ==========================================
+# 1. Windows & OS Junk
+# ==========================================
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+*.stackdump
+
+# Docker Image
+*.tar
+*.tar.gz
+*.zip
+*.gz
+
+# macOS Junk (in case teammates use Mac)
+.DS_Store
+
+# ==========================================
+# 2. IDE & Editor Files
+# ==========================================
+.vscode/
+.idea/
+.git/
+*.suo
+*.user
+
+# ==========================================
+# 3. Environment Secrets (CRITICAL)
+# ==========================================
+.env
+.env.*
+*.pem
+*.key
+
+# ==========================================
+# 4. Node / Python / Artifacts
+# ==========================================
+node_modules/
+dist/
+build/
+__pycache__/
+.venv/
+**/__pycache__/
+.pytest_cache/
+data/
+*.duckdb
+*.db
+*.sqlite
+*.sqlite3

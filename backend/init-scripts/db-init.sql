@@ -1,0 +1,2 @@
+CREATE DATABASE datadesk;
+GRANT ALL PRIVILEGES ON DATABASE datadesk TO aiuser;
