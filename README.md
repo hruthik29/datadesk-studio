@@ -319,7 +319,7 @@ Create a `.env` file in `backend/` based on `backend/env.example`:
 ## 📂 Project Directory Structure
 
 ```text
-datadesk-studio/
+DataDeskStudio/
 ├── backend/
 │   ├── app.py                             # Main Flask application & API routes
 │   ├── config.py                          # Environment & path configuration
